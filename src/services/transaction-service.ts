@@ -3,7 +3,7 @@ import { transactionTable } from '@/db/schema';
 import { gte, sum } from 'drizzle-orm';
 
 export class TransactionService {
-  async getTotalSpent(startDate: string | undefined = undefined): Promise<number> {
+  async getTotalSpent(startDate: Date | undefined = undefined): Promise<number> {
     const query = database
       .select({
         total: sum(transactionTable.amount),
@@ -11,7 +11,7 @@ export class TransactionService {
       .from(transactionTable);
 
     if (startDate) {
-      query.where(gte(transactionTable.date, startDate));
+      query.where(gte(transactionTable.received_at, startDate));
     }
 
     const result = await query.get();

@@ -56,8 +56,14 @@ export class ChannelManager {
   }
 
   private async currentCommand(ctx: any): Promise<void> {
-    const startOfCurrentMonth = DateTime.now().startOf('month');
-    const totalInCents = await this.transactionService.getTotalSpent(startOfCurrentMonth.toISO());
+    const billingCycleClosingDate = Number(process.env.BILLING_CYCLE_CLOSING_DATE);
+
+    if (!billingCycleClosingDate) {
+      throw new Error('BILLING_CYCLE_CLOSING_DATE environment variable is not set.');
+    }
+
+    const startOfCurrentMonth = DateTime.now().minus({ months: 1 }).set({ day: billingCycleClosingDate }).toJSDate();
+    const totalInCents = await this.transactionService.getTotalSpent(startOfCurrentMonth);
 
     const formatter = new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -89,38 +95,40 @@ export class ChannelManager {
   private async importCommand(ctx: any): Promise<void> {
     await ctx.reply('Importing from email...');
 
-    const threads = await this.googleApi.getAllMessage({
+    const { messages } = await this.googleApi.getAllMessage({
       params: {
         q: '(from:bca@bca.co.id "BCA KKI") OR (from:kartukreditbca@bca.co.id subject:"Credit Card Transaction Notification") ',
       },
     });
 
     const decoded = await Promise.all(
-      threads.messages.map(async (message) => {
-        const body = await this.googleApi.getMessage(message.threadId);
-        const decoded = recursiveDecode(body.payload);
-        return { id: message.id, body: decoded };
+      messages.map(async ({ id }) => {
+        const message = await this.googleApi.getMessage(id);
+        const decoded = recursiveDecode(message.payload);
+        return { id: message.id, body: decoded, received_at: new Date(Number(message.internalDate)) };
       }),
     );
 
     for (const message of decoded) {
       const amount = extractAmount(message.body);
 
+      if (amount === null) throw new Error(`Failed to extract amount from message: ${message.body}`);
+
       try {
         await database
           .insert(transactionTable)
           .values({
             id: ulid(),
-            threadId: message.id,
+            messageId: message.id,
             amount,
-            date: new Date().toISOString(),
+            received_at: message.received_at,
           })
           .run();
       } catch (error) {
         if (error instanceof DrizzleQueryError) {
           if (error.cause instanceof LibsqlError) {
             if (error.cause.extendedCode === 'SQLITE_CONSTRAINT_UNIQUE') {
-              await ctx.reply(`[SKIPPED] Duplicate entry for threadId: ${message.id}`);
+              await ctx.reply(`[SKIPPED] Duplicate entry for messageId: ${message.id}`);
             }
           }
         }

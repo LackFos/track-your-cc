@@ -1,69 +1,78 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "1353c874-b489-42be-a02e-b087fd8cadcd",
+  "id": "a8fa2d0b-9f1c-4171-a1e0-a62f71262b79",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
     {
-      "name": "transaction",
+      "name": "transactions",
       "entityType": "tables"
     },
     {
-      "table": "transaction",
-      "name": "ulid",
-      "type": "string(26)",
-      "notNull": false,
+      "table": "transactions",
+      "name": "id",
+      "type": "text(26)",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
       "entityType": "columns"
     },
     {
-      "table": "transaction",
-      "name": "thread_id",
-      "type": "string(16)",
-      "notNull": false,
+      "table": "transactions",
+      "name": "message_id",
+      "type": "text(16)",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
       "entityType": "columns"
     },
     {
-      "table": "transaction",
+      "table": "transactions",
       "name": "amount",
       "type": "integer",
-      "notNull": false,
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
       "entityType": "columns"
     },
     {
-      "table": "transaction",
-      "name": "date",
-      "type": "text",
-      "notNull": false,
+      "table": "transactions",
+      "name": "received_at",
+      "type": "integer",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
       "entityType": "columns"
     },
     {
-      "table": "transaction",
-      "name": "transaction_pk",
+      "table": "transactions",
+      "name": "transactions_pk",
       "columns": [
-        "ulid"
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
     },
     {
-      "table": "transaction",
-      "name": "transaction_thread_id_unique",
+      "table": "transactions",
+      "name": "transactions_id_unique",
       "columns": [
-        "thread_id"
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "transactions",
+      "name": "transactions_message_id_unique",
+      "columns": [
+        "message_id"
       ],
       "nameExplicit": false,
       "entityType": "uniques"
