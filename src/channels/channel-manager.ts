@@ -2,6 +2,7 @@ import type { ChannelProvider } from '@/channels/channel-provider';
 import { TelegramChannelProvider } from '@/channels/telegram-channel-provider';
 import { database } from '@/connect-to-database';
 import { transactions } from '@/db/schema/transactions';
+import { Env } from '@/env';
 import { extractAmount, recursiveDecode } from '@/libs/utils';
 import { GoogleApiService } from '@/services/google-api-service';
 import { TransactionService } from '@/services/transaction-service';
@@ -56,11 +57,7 @@ export class ChannelManager {
   }
 
   private async currentCommand(ctx: any): Promise<void> {
-    const billingCycleClosingDate = Number(process.env.BILLING_CYCLE_CLOSING_DATE);
-
-    if (!billingCycleClosingDate) {
-      throw new Error('BILLING_CYCLE_CLOSING_DATE environment variable is not set.');
-    }
+    const billingCycleClosingDate = Env.instance.billingCycleClosingDate;
 
     const startOfCurrentMonth = DateTime.now().minus({ months: 1 }).set({ day: billingCycleClosingDate }).toJSDate();
     const totalInCents = await this.transactionService.getTotalSpent(startOfCurrentMonth);

@@ -1,5 +1,6 @@
 import { database } from '@/connect-to-database';
 import { settings } from '@/db/schema/settings';
+import { Env } from '@/env';
 import axios, { AxiosError, type AxiosResponse } from 'axios';
 import { eq } from 'drizzle-orm';
 
@@ -68,19 +69,14 @@ export class GoogleApiService {
   }
 
   async exchangeAuthToken(authToken: string): Promise<RefreshTokenResponse> {
-    const clientId = process.env.GOOGLE_API_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_API_CLIENT_SECRET;
-
-    if (!clientId || !clientSecret) {
-      throw new Error('Missing required environment variables for Google API authentication.');
-    }
+    const { googleApiClientId, googleApiClientSecret } = Env.instance;
 
     const response = await axios.post(
       'https://oauth2.googleapis.com/token',
       {
         code: authToken,
-        client_id: clientId,
-        client_secret: clientSecret,
+        client_id: googleApiClientId,
+        client_secret: googleApiClientSecret,
         redirect_uri: 'http://localhost:3000/oauth',
         grant_type: 'authorization_code',
       },
@@ -95,17 +91,12 @@ export class GoogleApiService {
   }
 
   static async refreshAccessToken(refreshToken: string): Promise<RefreshTokenResponse> {
-    const clientId = process.env.GOOGLE_API_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_API_CLIENT_SECRET;
-
-    if (!clientId || !clientSecret) {
-      throw new Error('Missing required environment variables for Google API authentication.');
-    }
+    const { googleApiClientId, googleApiClientSecret } = Env.instance;
 
     const response = await axios.post('https://oauth2.googleapis.com/token', {
       refresh_token: refreshToken,
-      client_id: clientId,
-      client_secret: clientSecret,
+      client_id: googleApiClientId,
+      client_secret: googleApiClientSecret,
       grant_type: 'refresh_token',
     });
 

@@ -1,4 +1,5 @@
 import { ChannelProvider } from '@/channels/channel-provider';
+import { Env } from '@/env';
 import { Bot } from 'grammy';
 
 export class TelegramChannelProvider extends ChannelProvider {
@@ -7,13 +8,7 @@ export class TelegramChannelProvider extends ChannelProvider {
   constructor() {
     super();
 
-    const token = process.env.TELEGRAM_BOT_TOKEN;
-
-    if (!token) {
-      throw new Error('TELEGRAM_BOT_TOKEN environment variable is not set.');
-    }
-
-    this.bot = new Bot(token);
+    this.bot = new Bot(Env.instance.telegramBotToken);
   }
 
   run() {

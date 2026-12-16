@@ -1,4 +1,5 @@
 import { ChannelManager } from '@/channels/channel-manager';
+import { Env } from '@/env';
 import { GoogleApiService } from '@/services/google-api-service';
 import { TransactionService } from '@/services/transaction-service';
 import { eq } from 'drizzle-orm';
@@ -14,7 +15,6 @@ class App {
     private readonly transactionService = new TransactionService(),
     private readonly channelManager = new ChannelManager('telegram', googleApiService, transactionService),
   ) {
-    // TODO: check all enviroment when app started, converted to a type safe class in memory
     ensureRefreshTokenExists();
     this.channelManager.start();
   }
@@ -24,12 +24,8 @@ async function ensureRefreshTokenExists() {
   const refreshToken = await database.select().from(settings).where(eq(settings.key, 'refresh_token')).get();
 
   if (!refreshToken) {
-    if (!process.env.GOOGLE_API_CLIENT_ID) {
-      throw new Error('Missing GOOGLE_API_CLIENT_ID environment variable.');
-    }
-
     const params = new URLSearchParams({
-      client_id: process.env.GOOGLE_API_CLIENT_ID,
+      client_id: Env.instance.googleApiClientId,
       redirect_uri: new URL('/oauth', server.url).href,
       response_type: 'code',
       scope: 'https://www.googleapis.com/auth/gmail.readonly',
