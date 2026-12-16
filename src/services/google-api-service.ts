@@ -4,6 +4,7 @@ import { Env } from '@/env';
 import axios, { AxiosError, type AxiosResponse } from 'axios';
 import { eq } from 'drizzle-orm';
 
+// TODO: current token management is unpredictable, try to split into a separate class to manage token and refresh token
 export class GoogleApiService {
   // ==========================================
   // PROPERTIES
