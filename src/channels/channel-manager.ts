@@ -1,7 +1,7 @@
 import type { ChannelProvider } from '@/channels/channel-provider';
 import { TelegramChannelProvider } from '@/channels/telegram-channel-provider';
 import { database } from '@/connect-to-database';
-import { transactionTable } from '@/db/schema';
+import { transactions } from '@/db/schema/transactions';
 import { extractAmount, recursiveDecode } from '@/libs/utils';
 import { GoogleApiService } from '@/services/google-api-service';
 import { TransactionService } from '@/services/transaction-service';
@@ -116,7 +116,7 @@ export class ChannelManager {
 
       try {
         await database
-          .insert(transactionTable)
+          .insert(transactions)
           .values({
             id: ulid(),
             messageId: message.id,
@@ -138,3 +138,8 @@ export class ChannelManager {
     await ctx.reply('Import completed.');
   }
 }
+
+// TODO:
+// 1. Get email send at and insert it [DONE]
+// 2. Find out how to connect google api longer [DONE]
+// 3. Implement pub sub

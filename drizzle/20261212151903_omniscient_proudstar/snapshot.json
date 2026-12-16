@@ -1,14 +1,48 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "a8fa2d0b-9f1c-4171-a1e0-a62f71262b79",
+  "id": "1751cd60-e45f-4ea1-ac9a-8019cf3bc7b7",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
     {
+      "name": "settings",
+      "entityType": "tables"
+    },
+    {
       "name": "transactions",
       "entityType": "tables"
+    },
+    {
+      "table": "settings",
+      "name": "id",
+      "type": "text(26)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "settings",
+      "name": "key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "settings",
+      "name": "value",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
     },
     {
       "table": "transactions",
@@ -51,6 +85,15 @@
       "entityType": "columns"
     },
     {
+      "table": "settings",
+      "name": "settings_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "transactions",
       "name": "transactions_pk",
       "columns": [
@@ -58,6 +101,24 @@
       ],
       "nameExplicit": false,
       "entityType": "pks"
+    },
+    {
+      "table": "settings",
+      "name": "settings_id_unique",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "settings",
+      "name": "settings_key_unique",
+      "columns": [
+        "key"
+      ],
+      "nameExplicit": false,
+      "entityType": "uniques"
     },
     {
       "table": "transactions",

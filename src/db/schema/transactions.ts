@@ -1,6 +1,6 @@
 import { primaryKey, sqliteTable } from 'drizzle-orm/sqlite-core';
 
-export const transactionTable = sqliteTable(
+export const transactions = sqliteTable(
   'transactions',
   (t) => ({
     id: t.text('id', { length: 26 }).unique().notNull(),
