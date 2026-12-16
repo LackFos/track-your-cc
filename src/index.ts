@@ -1,5 +1,4 @@
 import { ChannelManager } from '@/channels/channel-manager';
-import { Env } from '@/env';
 import { GoogleApiService } from '@/services/google-api-service';
 import { TransactionService } from '@/services/transaction-service';
 import { eq } from 'drizzle-orm';
@@ -15,63 +14,68 @@ class App {
     private readonly transactionService = new TransactionService(),
     private readonly channelManager = new ChannelManager('telegram', googleApiService, transactionService),
   ) {
-    ensureRefreshTokenExists();
+    this.ensureRefreshTokenExists();
+    this.startWebServer();
     this.channelManager.start();
   }
-}
 
-async function ensureRefreshTokenExists() {
-  const refreshToken = await database.select().from(settings).where(eq(settings.key, 'refresh_token')).get();
+  private async ensureRefreshTokenExists() {
+    const setting = await database.select().from(settings).where(eq(settings.key, 'refresh_token')).get();
 
-  if (!refreshToken) {
-    const params = new URLSearchParams({
-      client_id: Env.instance.googleApiClientId,
-      redirect_uri: new URL('/oauth', server.url).href,
-      response_type: 'code',
-      scope: 'https://www.googleapis.com/auth/gmail.readonly',
-      access_type: 'offline',
-      prompt: 'consent',
+    if (!setting) {
+      const authUrl = this.googleApiService.generateAuthUrl();
+
+      console.log(
+        `\n👋 Hi, this app need access to read your Gmail messages to function properly, please follow the link to authorize:\n\n[Link]: ${authUrl}`,
+      );
+
+      return;
+    }
+
+    this.googleApiService.setCredentials({
+      refresh_token: setting.value,
     });
+  }
 
-    const consentScreenUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    consentScreenUrl.search = params.toString();
+  private async startWebServer() {
+    Bun.serve({
+      routes: {
+        '/oauth': async (req) => {
+          const url = new URL(req.url);
 
-    console.log(
-      `\n👋 Hi, this app need access to read your Gmail messages to function properly, please follow the link to authorize:\n\n[Link]: ${consentScreenUrl.href}`,
-    );
+          const authorizationCode = url.searchParams.get('code');
+          if (authorizationCode === null) return new Response('Missing authorization code parameter', { status: 400 });
+
+          const { tokens } = await this.googleApiService.exchangeAuthToken(authorizationCode);
+
+          if (!tokens.access_token || !tokens.refresh_token) {
+            console.error('[UNEXPECTED_ERROR] Missing access_token or refresh_token in the response from Google API');
+
+            return new Response('Missing access_token or refresh_token', {
+              status: 401,
+            });
+          }
+
+          this.googleApiService.setCredentials(tokens);
+
+          await database
+            .insert(settings)
+            .values({
+              id: ulid(),
+              key: 'refresh_token',
+              value: tokens.refresh_token,
+            })
+            .onConflictDoUpdate({
+              target: settings.key,
+              set: {
+                value: tokens.refresh_token,
+              },
+            })
+            .run();
+
+          return new Response('Your authorization code has been saved successfully. You can close this window now.');
+        },
+      },
+    });
   }
 }
-
-const server = Bun.serve({
-  routes: {
-    '/': (req) => {
-      return new Response('Hello World');
-    },
-    '/oauth': async (req) => {
-      const url = new URL(req.url);
-
-      const authorizationCode = url.searchParams.get('code');
-      if (authorizationCode === null) return new Response('Missing authorization code parameter', { status: 400 });
-
-      const response = await new GoogleApiService().exchangeAuthToken(authorizationCode);
-
-      // TODO: hash before saving to database
-      database
-        .insert(settings)
-        .values({
-          id: ulid(),
-          key: 'refresh_token',
-          value: response.access_token,
-        })
-        .onConflictDoUpdate({
-          target: settings.key,
-          set: {
-            value: response.access_token,
-          },
-        })
-        .run();
-
-      return new Response('Your authorization code has been saved successfully. You can close this window now.');
-    },
-  },
-});

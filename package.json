@@ -23,6 +23,7 @@
     "@types/luxon": "^3.7.6",
     "axios": "^1.22.0",
     "drizzle-orm": "^1.0.0-rc.6",
+    "googleapis": "^191.0.0",
     "grammy": "^1.48.0",
     "luxon": "^3.7.2",
     "ulid": "^3.0.2"

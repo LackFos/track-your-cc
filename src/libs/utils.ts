@@ -1,4 +1,4 @@
-import type { GmailMessagePart } from '@/services/google-api-service';
+import type { gmail_v1 } from 'googleapis';
 
 export function extractAmount(message: string): number | null {
   const pattern = /(?:Total Payment|Total Bayar|Sejumlah).*?(?:IDR|RP)\s*(?<amount>\d{1,3}(?:[,.]\d{3})*(?<cents>[,.]\d{2})?)(?!\d)/is;
@@ -13,7 +13,7 @@ export function extractAmount(message: string): number | null {
   return hasCent ? normalized : Number(normalized + '00');
 }
 
-export function recursiveDecode(part: GmailMessagePart): string {
+export function recursiveDecode(part: gmail_v1.Schema$MessagePart): string {
   let message = part.body?.data ? decodeBase64(part.body.data) : '';
 
   for (const p of part.parts ?? []) {

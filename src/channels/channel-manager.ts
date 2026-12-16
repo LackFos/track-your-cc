@@ -40,7 +40,6 @@ export class ChannelManager {
   // ==========================================
 
   start(): void {
-    this.provider.command('start', (ctx) => this.startCommand(ctx));
     this.provider.command('current', (ctx) => this.currentCommand(ctx));
     this.provider.command('total', (ctx) => this.totalCommand(ctx));
     this.provider.command('import', (ctx) => this.importCommand(ctx));
@@ -51,10 +50,6 @@ export class ChannelManager {
   // ==========================================
   // COMMANDS
   // ==========================================
-
-  private async startCommand(ctx: any): Promise<void> {
-    await ctx.reply('Hello!');
-  }
 
   private async currentCommand(ctx: any): Promise<void> {
     const billingCycleClosingDate = Env.instance.billingCycleClosingDate;
@@ -93,16 +88,28 @@ export class ChannelManager {
     await ctx.reply('Importing from email...');
 
     const { messages } = await this.googleApi.getAllMessage({
-      params: {
-        q: '(from:bca@bca.co.id "BCA KKI") OR (from:kartukreditbca@bca.co.id subject:"Credit Card Transaction Notification") ',
-      },
+      q: '(from:bca@bca.co.id "BCA KKI") OR (from:kartukreditbca@bca.co.id subject:"Credit Card Transaction Notification") ',
     });
+
+    if (!messages || messages.length === 0) {
+      await ctx.reply('No credit card transactions found');
+      return;
+    }
 
     const decoded = await Promise.all(
       messages.map(async ({ id }) => {
+        if (!id) {
+          throw new Error('Message ID is missing in the response from Google API');
+        }
+
         const message = await this.googleApi.getMessage(id);
+
+        if (!message.payload) {
+          throw new Error(`Message payload is missing for message ID: ${id}`);
+        }
+
         const decoded = recursiveDecode(message.payload);
-        return { id: message.id, body: decoded, received_at: new Date(Number(message.internalDate)) };
+        return { id, body: decoded, received_at: new Date(Number(message.internalDate)) };
       }),
     );
 
