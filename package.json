@@ -19,6 +19,7 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@google-cloud/pubsub": "^6.5.1",
     "@libsql/client": "^0.18.0",
     "@types/luxon": "^3.7.6",
     "axios": "^1.22.0",

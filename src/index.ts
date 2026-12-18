@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { database } from './connect-to-database';
 import { settings } from './db/schema/settings';
+import { currency } from './libs/formatter';
 
 class App {
   static readonly instance = new App();
@@ -14,12 +15,12 @@ class App {
     private readonly transactionService = new TransactionService(),
     private readonly channelManager = new ChannelManager('telegram', googleApiService, transactionService),
   ) {
-    this.ensureRefreshTokenExists();
+    this.setupGoogleApi();
     this.startWebServer();
     this.channelManager.start();
   }
 
-  private async ensureRefreshTokenExists() {
+  private async setupGoogleApi() {
     const setting = await database.select().from(settings).where(eq(settings.key, 'refresh_token')).get();
 
     if (!setting) {
@@ -32,8 +33,26 @@ class App {
       return;
     }
 
-    this.googleApiService.setCredentials({
-      refresh_token: setting.value,
+    this.googleApiService.setCredentials({ refresh_token: setting.value });
+    this.setupGmailListener();
+  }
+
+  private async setupGmailListener() {
+    const receivedAtFormatter = new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Jakarta',
+    });
+
+    this.googleApiService.gmailListener({
+      onTransactionReceived: async (transactions) => {
+        for (const transaction of transactions) {
+          const formattedAmount = currency(transaction.amount);
+          const receivedAt = receivedAtFormatter.format(transaction.receivedAt);
+
+          this.channelManager.sendMessage(`Transaksi Kartu Kredit Baru:\n\n${formattedAmount}\n\n${receivedAt}`);
+        }
+      },
     });
   }
 
@@ -56,8 +75,6 @@ class App {
             });
           }
 
-          this.googleApiService.setCredentials(tokens);
-
           await database
             .insert(settings)
             .values({
@@ -72,6 +89,9 @@ class App {
               },
             })
             .run();
+
+          this.googleApiService.setCredentials(tokens);
+          this.setupGmailListener();
 
           return new Response('Your authorization code has been saved successfully. You can close this window now.');
         },

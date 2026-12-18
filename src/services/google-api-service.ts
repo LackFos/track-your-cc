@@ -1,6 +1,15 @@
+import { TransactionImporter } from '@/libs/importer/transaction-importer';
+import type { Transaction } from '@/db/schema/transactions';
 import { Env } from '@/env';
+import { type Message, PubSub } from '@google-cloud/pubsub';
 import type { Credentials } from 'google-auth-library';
 import { google } from 'googleapis';
+import { DateTime } from 'luxon';
+
+type EmailReceivedOptions = {
+  onEmailReceived?: (message: Message) => void;
+  onTransactionReceived?: (transactions: Transaction[]) => void;
+};
 
 export class GoogleApiService {
   // ==========================================
@@ -33,6 +42,44 @@ export class GoogleApiService {
 
   setCredentials(credential: Credentials) {
     this.#instace.setCredentials(credential);
+  }
+
+  // ==========================================
+  // EVENTS
+  // ==========================================
+
+  async gmailListener({ onEmailReceived, onTransactionReceived }: EmailReceivedOptions = {}) {
+    const projectId = Env.instance.googleCloudProjectId;
+    const gmail = google.gmail({ version: 'v1', auth: GoogleApiService._client });
+
+    await gmail.users.watch({
+      userId: 'me',
+      requestBody: {
+        topicName: `projects/${projectId}/topics/gmail-received-event`,
+      },
+    });
+
+    const pubSub = new PubSub({ projectId });
+    const subscription = pubSub.subscription('gmail-received-event-sub');
+
+    subscription.on('message', async (message) => {
+      console.log(`[Pub/Sub] Received message: ${message.id}`);
+      onEmailReceived?.(message);
+
+      const importer = new TransactionImporter(this);
+      const transactions = await importer.import(DateTime.now());
+
+      if (transactions.length >= 0) {
+        console.log(`[Pub/Sub] Received ${transactions.length} transactions`);
+        onTransactionReceived?.(transactions);
+      }
+
+      message.ack();
+    });
+
+    subscription.on('error', (error) => {
+      console.error(`[Pub/Sub] Received error: ${error}`);
+    });
   }
 
   async getAllMessage(options: Record<string, unknown>) {

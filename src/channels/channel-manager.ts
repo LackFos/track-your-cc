@@ -1,15 +1,11 @@
 import type { ChannelProvider } from '@/channels/channel-provider';
 import { TelegramChannelProvider } from '@/channels/telegram-channel-provider';
-import { database } from '@/connect-to-database';
-import { transactions } from '@/db/schema/transactions';
 import { Env } from '@/env';
-import { extractAmount, recursiveDecode } from '@/libs/utils';
-import { GoogleApiService } from '@/services/google-api-service';
-import { TransactionService } from '@/services/transaction-service';
-import { LibsqlError } from '@libsql/client';
-import { DrizzleQueryError } from 'drizzle-orm';
+import { currency } from '@/libs/formatter';
+import { TransactionImporter } from '@/libs/importer/transaction-importer';
+import type { GoogleApiService } from '@/services/google-api-service';
+import type { TransactionService } from '@/services/transaction-service';
 import { DateTime } from 'luxon';
-import { ulid } from 'ulid';
 
 export class ChannelManager {
   // ==========================================
@@ -47,6 +43,10 @@ export class ChannelManager {
     this.provider.run();
   }
 
+  sendMessage(message: string): void {
+    this.provider.sendMessage(message);
+  }
+
   // ==========================================
   // COMMANDS
   // ==========================================
@@ -55,31 +55,16 @@ export class ChannelManager {
     const billingCycleClosingDate = Env.instance.billingCycleClosingDate;
 
     const startOfCurrentMonth = DateTime.now().minus({ months: 1 }).set({ day: billingCycleClosingDate }).toJSDate();
+
     const totalInCents = await this.transactionService.getTotalSpent(startOfCurrentMonth);
-
-    const formatter = new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-
-    const formattedTotal = formatter.format(totalInCents / 100);
+    const formattedTotal = currency(totalInCents);
 
     await ctx.reply(`Total spent: ${formattedTotal}`);
   }
 
   private async totalCommand(ctx: any): Promise<void> {
     const totalInCents = await this.transactionService.getTotalSpent();
-
-    const formatter = new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-
-    const formattedTotal = formatter.format(totalInCents / 100);
+    const formattedTotal = currency(totalInCents);
 
     await ctx.reply(`Total spent: ${formattedTotal}`);
   }
@@ -87,63 +72,9 @@ export class ChannelManager {
   private async importCommand(ctx: any): Promise<void> {
     await ctx.reply('Importing from email...');
 
-    const { messages } = await this.googleApi.getAllMessage({
-      q: '(from:bca@bca.co.id "BCA KKI") OR (from:kartukreditbca@bca.co.id subject:"Credit Card Transaction Notification") ',
-    });
+    const importer = new TransactionImporter(this.googleApi);
+    const insertedTransactions = await importer.import();
 
-    if (!messages || messages.length === 0) {
-      await ctx.reply('No credit card transactions found');
-      return;
-    }
-
-    const decoded = await Promise.all(
-      messages.map(async ({ id }) => {
-        if (!id) {
-          throw new Error('Message ID is missing in the response from Google API');
-        }
-
-        const message = await this.googleApi.getMessage(id);
-
-        if (!message.payload) {
-          throw new Error(`Message payload is missing for message ID: ${id}`);
-        }
-
-        const decoded = recursiveDecode(message.payload);
-        return { id, body: decoded, received_at: new Date(Number(message.internalDate)) };
-      }),
-    );
-
-    for (const message of decoded) {
-      const amount = extractAmount(message.body);
-
-      if (amount === null) throw new Error(`Failed to extract amount from message: ${message.body}`);
-
-      try {
-        await database
-          .insert(transactions)
-          .values({
-            id: ulid(),
-            messageId: message.id,
-            amount,
-            received_at: message.received_at,
-          })
-          .run();
-      } catch (error) {
-        if (error instanceof DrizzleQueryError) {
-          if (error.cause instanceof LibsqlError) {
-            if (error.cause.extendedCode === 'SQLITE_CONSTRAINT_UNIQUE') {
-              await ctx.reply(`[SKIPPED] Duplicate entry for messageId: ${message.id}`);
-            }
-          }
-        }
-      }
-    }
-
-    await ctx.reply('Import completed.');
+    await ctx.reply(`Import completed. ${insertedTransactions.length} transactions inserted.`);
   }
 }
-
-// TODO:
-// 1. Get email send at and insert it [DONE]
-// 2. Find out how to connect google api longer [DONE]
-// 3. Implement pub sub

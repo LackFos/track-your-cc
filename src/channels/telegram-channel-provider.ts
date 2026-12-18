@@ -11,6 +11,10 @@ export class TelegramChannelProvider extends ChannelProvider {
     this.bot = new Bot(Env.instance.telegramBotToken);
   }
 
+  sendMessage(message: string): void {
+    this.bot.api.sendMessage(Env.instance.telegramChatId, message);
+  }
+
   run() {
     this.commandListeners.forEach((callback, command) => {
       this.bot.command(command, callback);

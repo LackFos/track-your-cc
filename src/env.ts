@@ -3,8 +3,10 @@ export class Env {
 
   readonly dbFileName: string;
   readonly telegramBotToken: string;
+  readonly telegramChatId: string;
   readonly googleApiClientId: string;
   readonly googleApiClientSecret: string;
+  readonly googleCloudProjectId: string;
   readonly billingCycleClosingDate: number;
 
   private constructor(env: Record<string, string | undefined>) {
@@ -16,12 +18,20 @@ export class Env {
       throw new Error('Missing TELEGRAM_BOT_TOKEN environment variable.');
     }
 
+    if (!env.TELEGRAM_CHAT_ID) {
+      throw new Error('Missing TELEGRAM_CHAT_ID environment variable.');
+    }
+
     if (!env.GOOGLE_API_CLIENT_ID) {
       throw new Error('Missing GOOGLE_API_CLIENT_ID environment variable.');
     }
 
     if (!env.GOOGLE_API_CLIENT_SECRET) {
       throw new Error('Missing GOOGLE_API_CLIENT_SECRET environment variable.');
+    }
+
+    if (!env.GOOGLE_CLOUD_PROJECT_ID) {
+      throw new Error('Missing GOOGLE_CLOUD_PROJECT_ID environment variable.');
     }
 
     if (!env.BILLING_CYCLE_CLOSING_DATE) {
@@ -35,8 +45,10 @@ export class Env {
 
     this.dbFileName = env.DB_FILE_NAME;
     this.telegramBotToken = env.TELEGRAM_BOT_TOKEN;
+    this.telegramChatId = env.TELEGRAM_CHAT_ID;
     this.googleApiClientId = env.GOOGLE_API_CLIENT_ID;
     this.googleApiClientSecret = env.GOOGLE_API_CLIENT_SECRET;
+    this.googleCloudProjectId = env.GOOGLE_CLOUD_PROJECT_ID;
     this.billingCycleClosingDate = billingCycleClosingDate;
   }
 }

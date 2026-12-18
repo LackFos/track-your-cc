@@ -5,5 +5,6 @@ export abstract class ChannelProvider {
     this.commandListeners.set(command, callback);
   }
 
+  abstract sendMessage(message: string): void;
   abstract run(): void;
 }
