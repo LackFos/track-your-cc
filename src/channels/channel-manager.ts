@@ -36,27 +36,27 @@ export class ChannelManager {
   // ==========================================
 
   start(): void {
-    this.provider.command('ping', (ctx) => this.pingCommand(ctx));
-    this.provider.command('current', (ctx) => this.currentCommand(ctx));
-    this.provider.command('total', (ctx) => this.totalCommand(ctx));
-    this.provider.command('import', (ctx) => this.importCommand(ctx));
+    this.provider.command('ping', this.pingCommand.bind(this));
+    this.provider.command('current', this.currentCommand.bind(this));
+    this.provider.command('total', this.totalCommand.bind(this));
+    this.provider.command('import', this.importCommand.bind(this));
 
     this.provider.run();
   }
 
-  sendMessage(message: string): void {
-    this.provider.sendMessage(message);
+  sendMessage(message: string): Promise<void> {
+    return this.provider.sendMessage(message);
   }
 
   // ==========================================
   // COMMANDS
   // ==========================================
 
-  private async pingCommand(ctx: any): Promise<void> {
-    await ctx.reply('Pong!');
+  private pingCommand(): Promise<void> {
+    return this.sendMessage('Pong!');
   }
 
-  private async currentCommand(ctx: any): Promise<void> {
+  private async currentCommand(): Promise<void> {
     const billingCycleClosingDate = Env.instance.billingCycleClosingDate;
 
     const startOfCurrentMonth = DateTime.now().minus({ months: 1 }).set({ day: billingCycleClosingDate }).toJSDate();
@@ -64,22 +64,22 @@ export class ChannelManager {
     const totalInCents = await this.transactionService.getTotalSpent(startOfCurrentMonth);
     const formattedTotal = currency(totalInCents);
 
-    await ctx.reply(`Total spent: ${formattedTotal}`);
+    return this.sendMessage(`Total spent: ${formattedTotal}`);
   }
 
-  private async totalCommand(ctx: any): Promise<void> {
+  private async totalCommand(): Promise<void> {
     const totalInCents = await this.transactionService.getTotalSpent();
     const formattedTotal = currency(totalInCents);
 
-    await ctx.reply(`Total spent: ${formattedTotal}`);
+    return this.sendMessage(`Total spent: ${formattedTotal}`);
   }
 
-  private async importCommand(ctx: any): Promise<void> {
-    await ctx.reply('Importing from email...');
+  private async importCommand(): Promise<void> {
+    await this.sendMessage('Importing from email...');
 
     const importer = new TransactionImporter(this.googleApi);
     const insertedTransactions = await importer.import();
 
-    await ctx.reply(`Import completed. ${insertedTransactions.length} transactions inserted.`);
+    return this.sendMessage(`Import completed. ${insertedTransactions.length} transactions inserted.`);
   }
 }

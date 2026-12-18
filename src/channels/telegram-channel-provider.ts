@@ -11,8 +11,8 @@ export class TelegramChannelProvider extends ChannelProvider {
     this.bot = new Bot(Env.instance.telegramBotToken);
   }
 
-  sendMessage(message: string): void {
-    this.bot.api.sendMessage(Env.instance.telegramChatId, message);
+  async sendMessage(message: string): Promise<void> {
+    await this.bot.api.sendMessage(Env.instance.telegramChatId, message);
   }
 
   run() {
