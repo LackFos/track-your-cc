@@ -11,7 +11,7 @@ export class TransactionService {
       .from(transactions);
 
     if (startDate) {
-      query.where(gte(transactions.received_at, startDate));
+      query.where(gte(transactions.receivedAt, startDate));
     }
 
     const result = await query.get();

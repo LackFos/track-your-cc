@@ -6,7 +6,9 @@ export const transactions = sqliteTable(
     id: t.text('id', { length: 26 }).unique().notNull(),
     messageId: t.text('message_id', { length: 16 }).unique().notNull(),
     amount: t.integer('amount').notNull(),
-    received_at: t.integer({ mode: 'timestamp' }).notNull(),
+    receivedAt: t.integer('received_at', { mode: 'timestamp' }).notNull(),
   }),
   (table) => [primaryKey({ columns: [table.id] })],
 );
+
+export type Transaction = typeof transactions.$inferSelect;
