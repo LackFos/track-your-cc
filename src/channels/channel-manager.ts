@@ -36,6 +36,7 @@ export class ChannelManager {
   // ==========================================
 
   start(): void {
+    this.provider.command('ping', (ctx) => this.pingCommand(ctx));
     this.provider.command('current', (ctx) => this.currentCommand(ctx));
     this.provider.command('total', (ctx) => this.totalCommand(ctx));
     this.provider.command('import', (ctx) => this.importCommand(ctx));
@@ -50,6 +51,10 @@ export class ChannelManager {
   // ==========================================
   // COMMANDS
   // ==========================================
+
+  private async pingCommand(ctx: any): Promise<void> {
+    await ctx.reply('Pong!');
+  }
 
   private async currentCommand(ctx: any): Promise<void> {
     const billingCycleClosingDate = Env.instance.billingCycleClosingDate;
