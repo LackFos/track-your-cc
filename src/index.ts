@@ -3,9 +3,9 @@ import { GoogleApiService } from '@/services/google-api-service';
 import { TransactionService } from '@/services/transaction-service';
 import { eq } from 'drizzle-orm';
 import { ulid } from 'ulid';
-import { database } from './connect-to-database';
-import { settings } from './db/schema/settings';
-import { currency } from './libs/formatter';
+import { database } from '@/connect-to-database';
+import { settings } from '@/db/schema/settings';
+import { currency } from '@/libs/formatter';
 
 // TODO:
 // 1. Lock bot only can respond to specific user (owner)
