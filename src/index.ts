@@ -1,15 +1,24 @@
 import { ChannelManager } from '@/channels/channel-manager';
+import { database } from '@/connect-to-database';
+import { settings } from '@/db/schema/settings';
+import { currency } from '@/libs/formatter';
 import { GoogleApiService } from '@/services/google-api-service';
 import { TransactionService } from '@/services/transaction-service';
 import { eq } from 'drizzle-orm';
 import { ulid } from 'ulid';
-import { database } from '@/connect-to-database';
-import { settings } from '@/db/schema/settings';
-import { currency } from '@/libs/formatter';
 
 // TODO:
+
+// SHORT TERM:
 // 1. Lock bot only can respond to specific user (owner)
 // 2. List down transaction in current command instead of just sending the total
+// 3. Reduce manual setup steps
+// 4. Find workaround to prevent Google ADC usage (Security Risk)
+// 5. Multi user support? (Low Priority)
+
+// ROADMAP:
+// - MORE BANK SUPPORT
+// - Whatsapp Channel Support
 
 class App {
   static readonly instance = new App();
