@@ -1,6 +1,6 @@
-import { TransactionImporter } from '@/libs/importer/transaction-importer';
 import type { Transaction } from '@/db/schema/transactions';
 import { Env } from '@/env';
+import { TransactionImporter } from '@/libs/importer/transaction-importer';
 import { type Message, PubSub } from '@google-cloud/pubsub';
 import type { Credentials } from 'google-auth-library';
 import { google } from 'googleapis';
@@ -66,12 +66,16 @@ export class GoogleApiService {
       console.log(`[Pub/Sub] Received message: ${message.id}`);
       onEmailReceived?.(message);
 
-      const importer = new TransactionImporter(this);
-      const transactions = await importer.import(DateTime.now());
+      try {
+        const importer = new TransactionImporter(this);
+        const transactions = await importer.import(DateTime.now());
 
-      if (transactions.length >= 0) {
-        console.log(`[Pub/Sub] Received ${transactions.length} transactions`);
-        onTransactionReceived?.(transactions);
+        if (transactions.length >= 0) {
+          console.log(`[Pub/Sub] Received ${transactions.length} transactions`);
+          onTransactionReceived?.(transactions);
+        }
+      } catch (error) {
+        console.log(`[Pub/Sub] Error processing message: ${error}`);
       }
 
       message.ack();
