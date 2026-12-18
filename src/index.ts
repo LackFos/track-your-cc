@@ -7,6 +7,10 @@ import { database } from './connect-to-database';
 import { settings } from './db/schema/settings';
 import { currency } from './libs/formatter';
 
+// TODO:
+// 1. Lock bot only can respond to specific user (owner)
+// 2. List down transaction in current command instead of just sending the total
+
 class App {
   static readonly instance = new App();
 
